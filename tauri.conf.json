@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Mis Notas",
+  "version": "0.2.0",
+  "identifier": "com.misnotas.app",
+  "build": { "frontendDist": "dist" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Mis Notas", "width": 1320, "height": 820, "minWidth": 980, "minHeight": 620, "decorations": false, "transparent": true, "shadow": true }],
+    "security": { "csp": null }
+  },
+  "bundle": { "active": false }
+}
+

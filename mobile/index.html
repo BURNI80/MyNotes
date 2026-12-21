@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' http: https: wss: ws:; manifest-src 'self'; worker-src 'self' blob:;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#0b0f18" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="Tus notas y proyectos, también en el móvil. Abre un archivo .mynotes de tu dispositivo y sigue editando donde lo dejaste." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mis Notas" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <title>Mis Notas</title>
+</head>
+<body>
+  <div id="m-boot" class="m-boot" role="status" aria-live="polite">
+    <div class="m-boot-mark" aria-hidden="true">✦</div>
+    <p>Cargando tus notas…</p>
+  </div>
+
+  <!-- SHARED_APP_MARKUP -->
+
+  <div id="m-sync-modal" class="m-modal-backdrop" hidden>
+    <section class="m-sheet" role="dialog" aria-modal="true" aria-labelledby="m-sync-title">
+      <div class="m-sheet-grab" aria-hidden="true"></div>
+      <header class="m-sheet-head">
+        <div>
+          <p class="m-sheet-eyebrow" id="m-sync-eyebrow">Tu cuaderno</p>
+          <h2 id="m-sync-title">Archivo</h2>
+        </div>
+        <button type="button" class="m-icon-button" data-m-close-sync aria-label="Cerrar">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </header>
+      <div id="m-sync-content" class="m-sheet-content"></div>
+    </section>
+  </div>
+
+  <div id="m-confirm-modal" class="m-modal-backdrop" hidden>
+    <section class="m-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="m-confirm-title" aria-describedby="m-confirm-message">
+      <div class="m-confirm-icon" aria-hidden="true"><span class="material-symbols-rounded">help</span></div>
+      <p class="m-sheet-eyebrow" id="m-confirm-kicker">Confirmar</p>
+      <h2 id="m-confirm-title">¿Continuar?</h2>
+      <p id="m-confirm-message"></p>
+      <div class="m-confirm-actions">
+        <button type="button" class="m-button secondary" data-m-confirm-cancel>Cancelar</button>
+        <button type="button" class="m-button primary" id="m-confirm-ok">Continuar</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

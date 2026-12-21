@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="assets/icon.png" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mis Notas</title>
+  <link rel="stylesheet" href="styles.css" /><link rel="stylesheet" href="code-tools.css" /><link rel="stylesheet" href="note-colors.css" /><link rel="stylesheet" href="fold-tools.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-actions">
+        <button id="new-note" class="primary-button action-button"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva nota</span></button>
+        <button id="new-project" class="secondary-button action-button"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h6l1.8 2H20a1 1 0 0 1 1 1v6.8a1.7 1.7 0 0 1-1.7 1.7H4.7A1.7 1.7 0 0 1 3 17.3V8.2a.7.7 0 0 1 .5-.7Z"/><path d="M3.5 10h17"/></svg><span>Proyecto</span></button>
+      </div>
+      <label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Buscar notas" /><button id="search-button" type="button" aria-label="Buscar notas" title="Buscar notas"><span class="material-symbols-rounded">search</span></button><kbd>F3</kbd></label>
+      <div class="section-label">Proyectos</div>
+      <nav id="folders" class="folders" aria-label="Proyectos"></nav>
+      <div class="notes-heading"><span id="notes-heading-label">Notas</span><span id="note-count">0</span><button id="trash-nav" class="trash-nav" type="button" title="Abrir papelera" aria-label="Abrir papelera"><span class="material-symbols-rounded">delete</span><span id="trash-count" class="trash-count">0</span></button></div>
+      <section id="note-list" class="note-list"></section>
+      <div class="sidebar-footer"><div class="file-location"><span id="sync-dot" class="sync-dot ready" role="status" aria-label="Todo guardado"></span><span id="file-location-icon" class="material-symbols-rounded">folder</span><span id="file-location">Cargando cuaderno…</span></div></div>
+    </aside>
+    <section class="workspace">
+      <header class="topbar">
+        <div id="tabs" class="tabs"></div>
+        <div class="file-actions">
+          <button id="open-file" class="quiet-button">Abrir</button>
+          <button id="save-as" class="quiet-button">Guardar como</button>
+        </div>
+      </header>
+      <article id="editor" class="editor empty-editor">
+        <div class="empty-state"><div class="empty-glyph">✦</div><h1>Tu espacio para pensar</h1><p>Crea una nota nueva o selecciona una de tu cuaderno.</p><button id="empty-new" class="primary-button">Crear nota</button></div>
+      </article>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="table-context-menu" class="context-menu table-context-menu" role="menu">
+    <button data-table-action="add-row"><span class="material-symbols-rounded">add_row_below</span><span>Añadir fila</span></button>
+    <button data-table-action="add-column"><span class="material-symbols-rounded">add_column_right</span><span>Añadir columna</span></button>
+    <button data-table-action="add-header"><span class="material-symbols-rounded">view_list</span><span>Añadir encabezado</span></button>
+    <button data-table-action="remove-header"><span class="material-symbols-rounded">table_rows</span><span>Quitar encabezado</span></button>
+    <button data-table-action="delete-row"><span class="material-symbols-rounded">remove</span><span>Eliminar fila</span></button>
+    <button data-table-action="delete-column"><span class="material-symbols-rounded">remove</span><span>Eliminar columna</span></button>
+    <button data-table-action="delete-table" class="danger"><span class="material-symbols-rounded">delete</span><span>Eliminar tabla</span></button>
+  </div>
+  <div id="note-context-menu" class="context-menu" role="menu">
+    <button data-context-action="open"><span class="material-icons">visibility</span><span>Abrir nota</span></button>
+    <button data-context-action="pin"><span class="material-icons">push_pin</span><span>Fijar nota</span></button>
+    <button data-context-action="rename"><span class="material-icons">edit</span><span>Renombrar</span></button>
+    <button data-context-action="color"><span class="material-symbols-rounded">palette</span><span>Color de nota</span></button>
+    <div class="note-color-picker" aria-label="Color de nota">
+      <button data-note-color="" title="Sin color"><span></span></button><button data-note-color="#91a6ff" title="Azul"><span></span></button><button data-note-color="#a477ff" title="Violeta"><span></span></button><button data-note-color="#8fe1bf" title="Verde"><span></span></button><button data-note-color="#ffc97b" title="Ámbar"><span></span></button><button data-note-color="#ff8e9e" title="Coral"><span></span></button><button data-note-color="#22d3ee" title="Cian"><span></span></button><button data-note-color="#f2c2ff" title="Rosa"><span></span></button>
+    </div>
+    <button data-context-action="lock"><span class="material-symbols-rounded">lock_open</span><span>Quitar contraseña</span></button>
+    <button data-context-action="change-lock"><span class="material-symbols-rounded">vpn_key</span><span>Cambiar contraseña</span></button>
+    <button data-context-action="delete" class="danger"><span class="material-icons">delete</span><span>Eliminar nota</span></button>
+  </div>
+  <div id="project-context-menu" class="context-menu" role="menu">
+    <button data-project-action="pin"><span class="material-symbols-rounded">push_pin</span><span>Fijar proyecto</span></button>
+    <button data-project-action="rename"><span class="material-symbols-rounded">edit</span><span>Renombrar proyecto</span></button>
+    <button data-project-action="delete" class="danger"><span class="material-symbols-rounded">delete</span><span>Eliminar proyecto</span></button>
+  </div>
+  <div id="delete-dialog" class="dialog-backdrop" hidden><div class="delete-dialog"><span class="material-symbols-rounded delete-dialog-icon">delete_forever</span><div class="dialog-kicker">Confirmar eliminación</div><h2 id="delete-dialog-title">Eliminar elemento</h2><p id="delete-dialog-message"></p><div class="dialog-actions"><button type="button" id="cancel-delete" class="quiet-button">Cancelar</button><button type="button" id="confirm-delete" class="danger-button">Eliminar</button></div></div></div>
+  <div id="project-dialog" class="dialog-backdrop" hidden>
+    <form id="project-form" class="project-dialog">
+      <div class="dialog-kicker">Nuevo proyecto</div>
+      <h2>Organiza tus notas</h2>
+      <p>Escribe un nombre para el proyecto.</p>
+      <input id="project-name" class="dialog-input" type="text" placeholder="Ej. Ideas, Casa, Trabajo" autocomplete="off" />
+      <div class="dialog-actions"><button type="button" id="cancel-project" class="quiet-button">Cancelar</button><button type="submit" class="primary-button">Crear proyecto</button></div>
+    </form>
+  </div>
+  <div id="link-dialog" class="dialog-backdrop" hidden>
+    <form id="link-form" class="project-dialog link-dialog">
+      <div class="dialog-kicker" id="link-dialog-kicker">Insertar enlace</div>
+      <h2 id="link-dialog-title">Añadir vínculo</h2>
+      <p>Define la dirección web y el texto que quieres mostrar.</p>
+      <label class="dialog-label" for="link-url">URL</label>
+      <input id="link-url" class="dialog-input" type="text" placeholder="https://ejemplo.com" autocomplete="off" spellcheck="false" />
+      <label class="dialog-label link-text-label" for="link-text">Texto visible</label>
+      <input id="link-text" class="dialog-input" type="text" placeholder="Texto del enlace" autocomplete="off" />
+      <div id="link-error" class="dialog-error" role="alert" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-link" class="quiet-button">Cancelar</button>
+        <button type="submit" id="submit-link" class="primary-button">Insertar enlace</button>
+      </div>
+    </form>
+  </div>
+  <div id="reference-dialog" class="dialog-backdrop" hidden>
+    <div class="project-dialog reference-dialog">
+      <div class="dialog-kicker">Referencia</div>
+      <h2>Insertar referencia</h2>
+      <p>Elige la nota que quieres enlazar.</p>
+      <input id="reference-search" class="dialog-input" type="search" placeholder="Buscar nota..." autocomplete="off" />
+      <div id="reference-list" class="reference-list" role="listbox" aria-label="Notas disponibles"></div>
+      <p id="reference-empty" class="reference-empty" hidden>No hay otras notas para referenciar.</p>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-reference" class="quiet-button">Cancelar</button>
+      </div>
+    </div>
+  </div>
+  <div id="rename-dialog" class="dialog-backdrop" hidden>
+    <form id="rename-form" class="project-dialog rename-dialog" novalidate>
+      <div class="dialog-kicker" id="rename-dialog-kicker">Renombrar</div>
+      <h2 id="rename-dialog-title">Nuevo nombre</h2>
+      <p>Escribe el nombre que quieres mostrar.</p>
+      <input id="rename-name" class="dialog-input" type="text" placeholder="Nombre" autocomplete="off" maxlength="160" />
+      <div id="rename-error" class="dialog-error" role="alert" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-rename" class="quiet-button">Cancelar</button>
+        <button type="submit" id="rename-submit" class="primary-button">Guardar nombre</button>
+      </div>
+    </form>
+  </div>
+  <input id="image-file-input" type="file" accept="image/*" hidden />
+  <div id="lock-dialog" class="dialog-backdrop" hidden>
+    <form id="lock-form" class="project-dialog lock-dialog">
+      <div class="lock-dialog-head"><span class="material-symbols-rounded lock-dialog-icon" id="lock-dialog-icon">lock</span><div><div class="dialog-kicker">Seguridad</div><h2 id="lock-dialog-title">Bloquear nota</h2></div></div>
+      <p id="lock-dialog-message">Define una contraseña para proteger esta nota.</p>
+      <div id="lock-current-wrap" class="lock-field" hidden>
+        <label class="lock-label" id="lock-password-label" for="lock-password">Contraseña actual</label>
+        <input id="lock-password" class="dialog-input" type="password" placeholder="Contraseña actual" autocomplete="current-password" />
+      </div>
+      <div id="lock-new-wrap" class="lock-field">
+        <label class="lock-label" id="lock-password-new-label" for="lock-password-new">Contraseña</label>
+        <input id="lock-password-new" class="dialog-input" type="password" placeholder="Contraseña" autocomplete="new-password" />
+        <input id="lock-password-confirm" class="dialog-input lock-confirm-input" type="password" placeholder="Repite la contraseña" autocomplete="new-password" />
+      </div>
+      <p id="lock-error" class="lock-error" role="alert" hidden></p>
+      <div class="dialog-actions lock-actions">
+        <button type="button" id="remove-lock" class="lock-remove-button" hidden><span class="material-symbols-rounded">lock_open</span><span>Quitar protección</span></button>
+        <span class="lock-actions-spacer"></span>
+        <button type="button" id="cancel-lock" class="quiet-button">Cancelar</button>
+        <button type="submit" id="confirm-lock" class="primary-button">Confirmar</button>
+      </div>
+    </form>
+  </div>
+  <div id="image-viewer" class="image-viewer" hidden><button id="image-viewer-close" class="image-viewer-close" type="button" aria-label="Cerrar imagen">×</button><img id="image-viewer-image" alt="Vista ampliada" /></div>
+  <div id="image-context-menu" class="context-menu image-context-menu" role="menu"><button id="view-image-fullscreen" type="button"><span class="material-symbols-rounded">fullscreen</span><span>Ver imagen en pantalla completa</span></button></div>
+  <div id="find-bar" class="find-bar" hidden><span class="material-symbols-rounded">search</span><input id="find-input" type="search" placeholder="Buscar en esta nota" /><span id="find-count">0/0</span><button id="find-prev" type="button" aria-label="Anterior">↑</button><button id="find-next" type="button" aria-label="Siguiente">↓</button><button id="find-close" type="button" aria-label="Cerrar búsqueda">×</button></div>
+  <script src="app.js"></script><script src="code-tools.js"></script><script src="fold-tools.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Mis Notas</title><link rel="stylesheet" href="styles.css" /></head>
+<body>
+  <div class="window-shell">
+    <header class="titlebar" data-tauri-drag-region><div class="brand"><div class="brand-mark">✦</div><span>Mis notas</span></div><div class="window-actions"><button id="minimize">−</button><button id="maximize">□</button><button id="close">×</button></div></header>
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-head"><div><span class="eyebrow">ESPACIO PERSONAL</span><h1>Biblioteca</h1></div><button id="new-note" class="icon-btn accent">+</button></div>
+        <label class="search"><span>⌕</span><input id="search" placeholder="Buscar notas" /><kbd>⌘ K</kbd></label>
+        <nav class="primary-nav"><button id="all-notes" class="nav-item active"><span class="nav-icon">▦</span>Todas las notas<span id="note-count" class="count">0</span></button></nav>
+        <div class="section-label"><span>CARPETAS</span><button id="new-folder" class="tiny-btn">+</button></div><div id="folders" class="folder-list"></div>
+        <div class="sidebar-bottom"><div id="save-state" class="save-state"><span class="status-dot"></span><span>Todo guardado</span></div><button id="open-file" class="subtle-btn">Abrir archivo</button></div>
+      </aside>
+      <main class="main-area">
+        <div class="tabs-bar"><div id="tabs" class="tabs"></div><button id="save-as" class="outline-btn">Guardar como</button></div>
+        <div id="empty-state" class="empty-state"><div class="empty-orb">✦</div><p class="eyebrow">TU ESPACIO PARA PENSAR</p><h2>Una idea cada vez.</h2><p>Escribe, ordena y vuelve a lo importante.</p><button id="empty-new" class="primary-btn">+ Crear una nota</button></div>
+        <article id="editor" class="editor hidden"><div class="editor-meta"><span class="pill">NOTA</span><span>Guardado localmente</span></div><input id="title" class="title-input" placeholder="Título de la nota" /><textarea id="body" class="body-input" placeholder="Empieza a escribir…"></textarea><div class="editor-footer"><span id="word-count">0 palabras</span><span>Autoguardado activo</span></div></article>
+      </main>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
+

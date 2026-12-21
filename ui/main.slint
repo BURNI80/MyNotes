@@ -1,0 +1,93 @@
+import { VerticalBox, HorizontalBox, TextEdit } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    preferred-width: 1480px;
+    preferred-height: 900px;
+    min-width: 980px;
+    min-height: 640px;
+    background: #0b0d13;
+    title: "Mis notas";
+
+    in-out property <[string]> note_titles: [];
+    in-out property <[string]> folder_names: [];
+    in-out property <[string]> tab_titles: [];
+    in-out property <int> note_count: 0;
+    in-out property <int> selected_folder: -1;
+    in-out property <string> selected_note_id: "";
+    in-out property <string> current_title: "";
+    in-out property <string> current_body: "";
+    in-out property <string> search_query: "";
+    in-out property <string> folder_draft: "";
+    in-out property <int> folder_edit_index: -1;
+    in-out property <bool> folder_editing: false;
+    in-out property <string> status: "Todo guardado";
+
+    callback new_note();
+    callback select_note(int);
+    callback select_tab(int);
+    callback close_tab(int);
+    callback title_changed(string);
+    callback body_changed(string);
+    callback search_changed(string);
+    callback select_folder(int);
+    callback new_folder();
+    callback rename_folder(int);
+    callback delete_folder(int);
+    callback create_folder();
+    callback folder_name_changed(string);
+    callback move_note(int);
+    callback open_file();
+    callback save_as();
+
+    Rectangle {
+        background: #0b0d13;
+        HorizontalBox {
+            spacing: 0px;
+
+            Rectangle {
+                width: 300px;
+                background: #11141d;
+                border-width: 1px;
+                border-color: #272d40;
+                VerticalBox {
+                    padding-left: 20px; padding-right: 20px; padding-top: 24px; padding-bottom: 16px; spacing: 13px;
+                    HorizontalBox {
+                        spacing: 10px;
+                        VerticalBox { spacing: 1px; Text { text: "ESPACIO PERSONAL"; color: #5d6682; font-size: 10px; font-weight: 700; } Text { text: "Biblioteca"; color: #f0f2ff; font-size: 22px; font-weight: 700; } }
+                        Rectangle { horizontal-stretch: 1; }
+                        Rectangle { width: 34px; height: 34px; border-radius: 10px; background: #8275fa; Text { text: "+"; color: white; font-size: 20px; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.new_note(); } } }
+                    }
+                    Rectangle { height: 38px; border-radius: 11px; background: #0c0f17; border-width: 1px; border-color: #20263a; HorizontalBox { padding-left: 10px; padding-right: 10px; spacing: 7px; Text { text: "⌕"; color: #8b7bff; font-size: 17px; } TextInput { text: root.search_query; color: #f0f2ff; font-size: 13px; horizontal-stretch: 1; edited => { root.search_changed(self.text); } } } }
+                    Rectangle { height: 36px; border-radius: 9px; background: root.selected_folder < 0 ? #1b1b38 : transparent; HorizontalBox { padding-left: 11px; spacing: 10px; Text { text: "▦"; color: #8b7bff; } Text { text: "Todas las notas"; color: #e7e5ff; } Text { text: root.note_count; color: #5d6682; horizontal-alignment: right; horizontal-stretch: 1; } } TouchArea { clicked => { root.select_folder(-1); } } }
+                    Text { text: "NOTAS"; color: #5d6682; font-size: 10px; font-weight: 700; }
+                    VerticalBox { spacing: 3px; for note[index] in root.note_titles: Rectangle { height: 34px; border-radius: 8px; background: #171b28; HorizontalBox { padding-left: 9px; spacing: 8px; Text { text: "✦"; color: #8275fa; } Text { text: note; color: #c5c9dd; horizontal-stretch: 1; vertical-alignment: center; } } TouchArea { clicked => { root.select_note(index); } } } }
+                    HorizontalBox { Text { text: "CARPETAS"; color: #5d6682; font-size: 10px; font-weight: 700; vertical-alignment: center; } Rectangle { horizontal-stretch: 1; } Rectangle { width: 23px; height: 23px; border-radius: 7px; background: #1b1b38; Text { text: "+"; color: #8b7bff; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.new_folder(); } } } }
+                    if root.folder_editing: Rectangle { height: 34px; border-radius: 8px; background: #191d2b; HorizontalBox { padding-left: 8px; spacing: 5px; TextInput { text: root.folder_draft; color: #f0f2ff; font-size: 12px; horizontal-stretch: 1; edited => { root.folder_name_changed(self.text); } } Rectangle { width: 24px; height: 24px; border-radius: 6px; background: #8275fa; Text { text: "✓"; color: white; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.create_folder(); } } } } }
+                    for folder[index] in root.folder_names: Rectangle { height: 32px; border-radius: 8px; background: root.selected_folder == index ? #1b1b38 : transparent; HorizontalBox { padding-left: 8px; spacing: 7px; Text { text: "▱"; color: #5c9bff; } Text { text: folder; color: #8d95b2; horizontal-stretch: 1; } Text { text: "✎"; color: #5d6682; } TouchArea { clicked => { root.rename_folder(index); } } Text { text: "×"; color: #5d6682; } TouchArea { clicked => { root.delete_folder(index); } } } }
+                    Rectangle { vertical-stretch: 1; }
+                    Rectangle { height: 1px; background: #272d40; }
+                    Text { text: "●  " + root.status; color: #5d6682; font-size: 11px; }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: #0b0d13;
+                VerticalBox {
+                    spacing: 0px;
+                    Rectangle { height: 58px; background: #0d1018; HorizontalBox { padding-left: 24px; padding-right: 24px; spacing: 12px; Text { text: "Mis notas"; color: #dfe3ff; font-size: 13px; font-weight: 700; } Rectangle { horizontal-stretch: 1; } Rectangle { width: 62px; height: 28px; border-radius: 7px; background: #171b28; Text { text: "Abrir"; color: #8d95b2; horizontal-alignment: center; vertical-alignment: center; font-size: 11px; } TouchArea { clicked => { root.open_file(); } } } Rectangle { width: 90px; height: 28px; border-radius: 7px; background: #8275fa; Text { text: "Guardar como"; color: white; horizontal-alignment: center; vertical-alignment: center; font-size: 11px; } TouchArea { clicked => { root.save_as(); } } } } }
+                    Rectangle { height: 42px; background: #0d1018; HorizontalBox { padding-left: 24px; spacing: 4px; for tab[index] in root.tab_titles: Rectangle { width: 150px; height: 32px; border-radius: 8px; background: root.selected_note_id == tab ? #20243a : transparent; HorizontalBox { padding-left: 10px; spacing: 4px; Text { text: tab; color: #dfe3ff; horizontal-stretch: 1; vertical-alignment: center; } TouchArea { clicked => { root.select_tab(index); } } Rectangle { width: 22px; height: 22px; border-radius: 5px; Text { text: "×"; color: #5d6682; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.close_tab(index); } } } } } } }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        VerticalBox {
+                            padding-left: 34px; padding-right: 34px; padding-top: 30px; padding-bottom: 18px; spacing: 10px;
+                            if root.selected_note_id != "": VerticalBox { horizontal-stretch: 1; vertical-stretch: 1; spacing: 10px; Text { text: "NOTA"; color: #8b7bff; font-size: 10px; } TextInput { horizontal-stretch: 1; text: root.current_title; font-size: 39px; color: #f0f2ff; edited => { root.title_changed(self.text); } } TextEdit { horizontal-stretch: 1; vertical-stretch: 1; font-size: 16px; text: root.current_body; edited => { root.body_changed(self.text); } } HorizontalBox { horizontal-stretch: 1; Text { text: "Mover a:"; color: #5d6682; font-size: 11px; } Rectangle { width: 70px; height: 25px; border-radius: 6px; background: #171b28; Text { text: "Sin carpeta"; color: #8d95b2; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.move_note(-1); } } } for folder[index] in root.folder_names: Rectangle { width: 75px; height: 25px; border-radius: 6px; background: #171b28; Text { text: folder; color: #8d95b2; font-size: 10px; horizontal-alignment: center; vertical-alignment: center; } TouchArea { clicked => { root.move_note(index); } } } Rectangle { horizontal-stretch: 1; } Text { text: "Autoguardado activo"; color: #5d6682; font-size: 11px; } } }
+                            if root.selected_note_id == "": VerticalBox { alignment: center; Text { text: "✦"; color: #8b7bff; font-size: 40px; horizontal-alignment: center; } Text { text: "Una idea cada vez."; color: #f0f2ff; font-size: 34px; font-weight: 700; horizontal-alignment: center; } Text { text: "Crea una nota o abre una pestaña."; color: #8d95b2; font-size: 15px; horizontal-alignment: center; } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

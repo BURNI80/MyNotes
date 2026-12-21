@@ -1,0 +1,39 @@
+{
+  "name": "mis-notas-electron",
+  "version": "1.0.0",
+  "description": "Aplicación de notas local para Windows",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "set MYNOTAS_DEV=1&& electron .",
+    "dist": "electron-builder --win portable",
+    "test": "node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "electron": "^36.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.misnotas.app",
+    "productName": "Mis Notas",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "**/*",
+      "!release/**",
+      "!release-*/**"
+    ],
+    "win": {
+      "icon": "../icons/icon.ico",
+      "target": [
+        "portable"
+      ],
+      "artifactName": "mis-notas.exe"
+    }
+  },
+  "dependencies": {
+    "material-icons": "^1.13.14"
+  }
+}

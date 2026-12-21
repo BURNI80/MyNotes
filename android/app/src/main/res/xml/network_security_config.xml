@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- La app carga solo assets locales; el tráfico HTTP se usa para
+         servir la interfaz local de la aplicación. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
