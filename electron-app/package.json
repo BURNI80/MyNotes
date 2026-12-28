@@ -1,13 +1,14 @@
 {
   "name": "mis-notas-electron",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Aplicación de notas local para Windows",
   "main": "main.cjs",
   "private": true,
   "scripts": {
     "start": "electron .",
     "dev": "set MYNOTAS_DEV=1&& electron .",
-    "dist": "electron-builder --win portable",
+    "dist": "electron-builder --win nsis --publish never",
+    "dist:portable": "electron-builder --win portable --publish never",
     "test": "node --test tests/*.test.cjs"
   },
   "devDependencies": {
@@ -25,15 +26,25 @@
       "!release/**",
       "!release-*/**"
     ],
+    "publish": {
+      "provider": "github",
+      "owner": "BURNI80",
+      "repo": "MyNotes",
+      "releaseType": "release"
+    },
     "win": {
       "icon": "../icons/icon.ico",
-      "target": [
-        "portable"
-      ],
+      "target": "nsis"
+    },
+    "nsis": {
+      "artifactName": "MisNotas-Setup-${version}-${arch}.${ext}"
+    },
+    "portable": {
       "artifactName": "mis-notas.exe"
     }
   },
   "dependencies": {
+    "electron-updater": "^6.6.2",
     "material-icons": "^1.13.14"
   }
 }

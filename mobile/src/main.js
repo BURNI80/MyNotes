@@ -4,6 +4,9 @@ import { platform } from './platform-bootstrap.js';
 import { initMobileUI } from './ui.js';
 // Se importa de forma estática para que el service worker pueda cachear todos
 // los recursos del arranque; platform-bootstrap ya dejó listo window.notesApi.
+import '../../electron-app/renderer/vendor/marked.browser.js';
+import '../../electron-app/renderer/markdown.js';
+import '../../electron-app/renderer/updates.js';
 import '../../electron-app/renderer/app.js';
 
 let ui = null;

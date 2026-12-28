@@ -7,3 +7,9 @@ contextBridge.exposeInMainWorld('notesApi', {
   saveAsNotebook: (payload) => ipcRenderer.invoke('save-as-notebook', payload),
   openExternal: (url) => ipcRenderer.invoke('open-external', url)
 });
+
+contextBridge.exposeInMainWorld('notesUpdate', {
+  check: () => ipcRenderer.invoke('updates:check'),
+  download: () => ipcRenderer.invoke('updates:download'),
+  install: () => ipcRenderer.invoke('updates:install')
+});

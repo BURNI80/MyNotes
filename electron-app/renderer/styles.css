@@ -4,6 +4,70 @@
   --glow: rgba(109, 140, 255, .25);
 }
 * { box-sizing: border-box; }
+
+.body-input blockquote {
+  margin: 0.75em 0;
+  padding-inline-start: 1em;
+  border-inline-start: 3px solid var(--violet);
+  color: var(--muted);
+}
+.body-input code {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--panel-2);
+}
+.body-input pre:has(> code) {
+  padding: 0.8em 1em;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  white-space: pre;
+}
+.body-input pre > code {
+  padding: 0;
+  background: transparent;
+}
+.body-input .note-table :is(th, td)[align="center"] { text-align: center; }
+.body-input .note-table :is(th, td)[align="right"] { text-align: right; }
+
+.sidebar.hide-note-previews .note-card-preview { display: none; }
+.notes-heading { align-items: center; }
+.notes-heading #note-count { margin-inline-start: auto; }
+.notes-preview-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 25px;
+  height: 25px;
+  margin-inline-start: 8px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #8492aa;
+  background: transparent;
+}
+.notes-preview-toggle:hover,
+.notes-preview-toggle:focus-visible { color: #e5eaff; background: #171e2c; border-color: #303b54; }
+.notes-heading .notes-preview-toggle .material-symbols-rounded { color: inherit; font-size: 16px; }
+@media (pointer: coarse) {
+  .notes-preview-toggle { width: 36px; height: 36px; }
+}
+.update-popup {
+  position: fixed;
+  z-index: 120;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(320px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 8px 26px #0008;
+}
+.update-popup p { margin: 8px 0 14px; color: var(--muted); font-size: 13px; }
+.update-actions { display: flex; justify-content: flex-end; gap: 8px; }
 html, body { height: 100%; margin: 0; }
 body { overflow: hidden; background: var(--bg); color: var(--text); font: 13px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
 button, input, textarea { font: inherit; }

@@ -18,7 +18,11 @@
       <label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Buscar notas" /><button id="search-button" type="button" aria-label="Buscar notas" title="Buscar notas"><span class="material-symbols-rounded">search</span></button><kbd>F3</kbd></label>
       <div class="section-label">Proyectos</div>
       <nav id="folders" class="folders" aria-label="Proyectos"></nav>
-      <div class="notes-heading"><span id="notes-heading-label">Notas</span><span id="note-count">0</span><button id="trash-nav" class="trash-nav" type="button" title="Abrir papelera" aria-label="Abrir papelera"><span class="material-symbols-rounded">delete</span><span id="trash-count" class="trash-count">0</span></button></div>
+      <div class="notes-heading">
+        <span id="notes-heading-label">Notas</span><span id="note-count">0</span>
+        <button id="notes-preview-toggle" class="notes-preview-toggle" type="button" aria-label="Mostrar descripciones de las notas" aria-pressed="true" title="Ocultar descripciones"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></button>
+        <button id="trash-nav" class="trash-nav" type="button" title="Abrir papelera" aria-label="Abrir papelera"><span class="material-symbols-rounded">delete</span><span id="trash-count" class="trash-count">0</span></button>
+      </div>
       <section id="note-list" class="note-list"></section>
       <div class="sidebar-footer"><div class="file-location"><span id="sync-dot" class="sync-dot ready" role="status" aria-label="Todo guardado"></span><span id="file-location-icon" class="material-symbols-rounded">folder</span><span id="file-location">Cargando cuaderno…</span></div></div>
     </aside>
@@ -36,6 +40,14 @@
     </section>
   </main>
   <div id="toast" class="toast" role="status"></div>
+  <aside id="update-popup" class="update-popup" aria-label="Actualización de Mis Notas" hidden>
+    <strong>Hay una nueva actualización</strong>
+    <p id="update-status" role="status"></p>
+    <div class="update-actions">
+      <button id="update-later" class="quiet-button" type="button">Más tarde</button>
+      <button id="update-install" class="primary-button" type="button">Actualizar</button>
+    </div>
+  </aside>
   <div id="table-context-menu" class="context-menu table-context-menu" role="menu">
     <button data-table-action="add-row"><span class="material-symbols-rounded">add_row_below</span><span>Añadir fila</span></button>
     <button data-table-action="add-column"><span class="material-symbols-rounded">add_column_right</span><span>Añadir columna</span></button>
@@ -140,6 +152,9 @@
   <div id="image-viewer" class="image-viewer" hidden><button id="image-viewer-close" class="image-viewer-close" type="button" aria-label="Cerrar imagen">×</button><img id="image-viewer-image" alt="Vista ampliada" /></div>
   <div id="image-context-menu" class="context-menu image-context-menu" role="menu"><button id="view-image-fullscreen" type="button"><span class="material-symbols-rounded">fullscreen</span><span>Ver imagen en pantalla completa</span></button></div>
   <div id="find-bar" class="find-bar" hidden><span class="material-symbols-rounded">search</span><input id="find-input" type="search" placeholder="Buscar en esta nota" /><span id="find-count">0/0</span><button id="find-prev" type="button" aria-label="Anterior">↑</button><button id="find-next" type="button" aria-label="Siguiente">↓</button><button id="find-close" type="button" aria-label="Cerrar búsqueda">×</button></div>
+  <script src="vendor/marked.browser.js"></script>
+  <script src="markdown.js"></script>
+  <script src="updates.js"></script>
   <script src="app.js"></script><script src="code-tools.js"></script><script src="fold-tools.js"></script>
 </body>
 </html>

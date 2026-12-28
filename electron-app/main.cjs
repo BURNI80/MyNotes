@@ -2,7 +2,9 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require('electron')
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { defaultBook, normalizeBook } = require('./book-core.cjs');
+const { registerUpdates } = require('./updates.cjs');
 
 const APP_ICON_PATH = path.join(__dirname, 'assets', 'icon.png');
 const FALLBACK_ICON_PATH = path.join(__dirname, '..', 'icons', 'icon.ico');
@@ -172,6 +174,8 @@ app.whenReady().then(() => {
   app.setAppUserModelId('com.misnotas.app');
   Menu.setApplicationMenu(null);
   registerIpc();
+  registerUpdates({ app, ipcMain, existsSync: fsSync.existsSync, updater: require('electron-updater').autoUpdater,
+    rendererUrl: pathToFileURL(path.join(__dirname, 'renderer', 'index.html')).href });
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });

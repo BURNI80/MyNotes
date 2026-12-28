@@ -63,14 +63,12 @@ Requisitos: Node.js, JDK 17, Android SDK con `platforms;android-35` y
 `build-tools;35.0.0` (en `ANDROID_HOME` o `C:\Android`).
 
 ```powershell
-cd mobile
-npm run build:android
-cd ..
-powershell -ExecutionPolicy Bypass -File .\android\build.ps1
+powershell -ExecutionPolicy Bypass -File .\android\build.ps1 -VersionCode 4
 ```
 
 El script:
 
+- vuelve a compilar los recursos web y toma la versión de `electron-app/package.json`,
 - copia `mobile/dist-android/` a los assets de la APK,
 - compila recursos y Java con las herramientas del SDK,
 - añade `classes.dex` y los assets con rutas ZIP válidas,
@@ -78,6 +76,8 @@ El script:
 - genera `android/MisNotas.apk` y una copia en `MisNotas.apk`.
 
 ### Firma y actualizaciones
+
+Para cada publicación incrementa `-VersionCode` y la versión de `electron-app/package.json`. Publica `MisNotas.apk` en la release estable correspondiente. Después de descargar una actualización desde la app, confirma la instalación en Android. Si Android abre los ajustes de instalación, habilita el permiso para Mis Notas, vuelve a la app y pulsa **Actualizar** de nuevo.
 
 La primera compilación crea una clave local en
 `android/keystore/misnotas-release.jks` y sus credenciales en

@@ -45,6 +45,16 @@ El proyecto mantiene una única copia ejecutable en la raíz: `mis-notas.exe`. C
 
 La aplicación usa `Documentos\MisNotas.mynotes`.
 
-## Estado actual
+## Estado de la versión nativa de Slint
 
 Todavía faltan cifrado, papelera, Markdown avanzado, conflictos de OneDrive e instalador.
+
+## Releases de Windows y Android
+
+El editor de `electron-app/` y la APK comprueban al arrancar la última release estable de [BURNI80/MyNotes](https://github.com/BURNI80/MyNotes/releases). Cuando hay una versión superior y está disponible el paquete de su plataforma, muestran **Hay una nueva actualización**. La descarga comienza al pulsar **Actualizar**. La versión instalada de Windows se reinicia al terminar. Android abre su instalador y pide confirmación.
+
+1. En `electron-app/`, actualiza la versión con `npm version <versión> --no-git-tag-version` y ejecuta `npm run dist`. El instalador NSIS, `latest.yml` y el archivo `.blockmap` quedan en `electron-app/release/`. Usa una firma Authenticode con el mismo editor entre versiones cuando distribuyas instaladores firmados.
+2. Desde la raíz, ejecuta `powershell -ExecutionPolicy Bypass -File .\android\build.ps1 -VersionCode <código>` con un código entero superior al de la última APK publicada. El script toma la versión de `electron-app/package.json` y debe utilizar la misma clave de firma que las APK anteriores.
+3. En GitHub, crea una release pública estable con la etiqueta `v<versión>`, por ejemplo `v1.2.0`. Sube juntos el `MisNotas-Setup-<versión>-<arquitectura>.exe`, su `.blockmap`, el `latest.yml` generado en la misma compilación y `MisNotas.apk`. Publica la release después de adjuntar los archivos.
+
+El instalador NSIS y la APK con el actualizador se instalan manualmente la primera vez. Las actualizaciones posteriores aparecen desde la aplicación. La edición portátil sigue disponible con `npm run dist:portable` y se actualiza manualmente.

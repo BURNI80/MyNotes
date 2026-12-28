@@ -70,6 +70,8 @@ public class MainActivity extends Activity {
     private boolean openTextPending = false;
     private boolean graphLoginPending = false;
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService updateExecutor = Executors.newSingleThreadExecutor();
+    private final AppUpdates appUpdates = new AppUpdates(this);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -109,6 +111,7 @@ public class MainActivity extends Activity {
             server = null;
         }
         ioExecutor.shutdownNow();
+        updateExecutor.shutdownNow();
         super.onDestroy();
     }
 
@@ -785,6 +788,21 @@ public class MainActivity extends Activity {
 
     private final class AndroidBridge {
         @JavascriptInterface
+        public void checkAppUpdate() {
+            updateExecutor.execute(() -> runUpdateAction(appUpdates::check));
+        }
+
+        @JavascriptInterface
+        public void downloadAppUpdate() {
+            updateExecutor.execute(() -> runUpdateAction(() -> { appUpdates.download(); return null; }));
+        }
+
+        @JavascriptInterface
+        public void installAppUpdate() {
+            runOnUiThread(() -> runUpdateAction(() -> { appUpdates.install(); return null; }));
+        }
+
+        @JavascriptInterface
         public void openTextFile() {
             runOnUiThread(() -> beginOpenText());
         }
@@ -825,5 +843,21 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> beginSave(name, content));
         }
 
+    }
+
+    private interface UpdateAction { String run() throws Exception; }
+
+    private void runUpdateAction(UpdateAction action) {
+        JSONObject result;
+        try {
+            String version = action.run();
+            result = new JSONObject().put("ok", true).put("version", version);
+        } catch (Exception error) {
+            result = errorResult(errorMessage(error, "No se pudo actualizar Mis Notas."));
+        }
+        String payload = JSONObject.quote(result.toString());
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript("window.misNotasAndroidUpdateResult?.(" + payload + ")", null);
+        });
     }
 }

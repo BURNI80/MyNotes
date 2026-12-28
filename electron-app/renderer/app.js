@@ -46,7 +46,35 @@ function newNote() { state.view = 'notes'; const now = new Date().toISOString();
 function closeTab(id) { if (!state.tabs.includes(id)) return; const note = state.book.notes.find((item) => item.id === id); if (note && isBlankNote(note)) { state.book.notes = state.book.notes.filter((item) => item.id !== id); state.tabs = state.tabs.filter((tabId) => tabId !== id); if (state.activeNote === id) state.activeNote = state.tabs.at(-1) || null; if (state.previewTab === id) state.previewTab = null; renderAll(); return; } state.closedTabs = [id, ...state.closedTabs.filter((closedId) => closedId !== id)].slice(0, 30); state.tabs = state.tabs.filter((tabId) => tabId !== id); if (state.activeNote === id) state.activeNote = state.tabs.at(-1) || null; if (state.previewTab === id) state.previewTab = null; renderAll(); }
 function reopenClosedTab() { const id = state.closedTabs.shift(); if (!id || !state.book.notes.some((note) => note.id === id)) { showToast('No hay pestañas cerradas'); return; } activateNote(id, false); }
 function queueSave() { clearTimeout(state.saveTimer); markSaving('pending'); state.saveTimer = setTimeout(saveNow, 650); }
-async function saveNow() { if (!state.filePath) return; markSaving('saving'); const payload = { filePath: state.filePath, book: state.book }; try { await window.notesApi.saveNotebook(payload); markSaving('ready'); } catch (error) { markSaving('error', error.message); showToast(error.message); } }
+let pendingNotebookSave = Promise.resolve();
+let restartingForUpdate = false;
+async function saveNow() {
+  if (!state.filePath) return true;
+  const payload = { filePath: state.filePath, book: state.book };
+  const save = pendingNotebookSave.then(async () => {
+    markSaving('saving');
+    try { await window.notesApi.saveNotebook(payload); markSaving('ready'); return true; }
+    catch (error) { markSaving('error', error.message); showToast(error.message); return false; }
+  });
+  pendingNotebookSave = save;
+  return save;
+}
+
+async function installAppUpdate(install) {
+  const shell = $('.app-shell');
+  shell.inert = true;
+  clearTimeout(state.saveTimer);
+  try {
+    if (!await saveNow()) throw new Error('No se pudieron guardar las notas. Vuelve a intentarlo.');
+    restartingForUpdate = Boolean(window.notesUpdate);
+    await install();
+  } catch (error) {
+    restartingForUpdate = false;
+    throw error;
+  } finally {
+    shell.inert = false;
+  }
+}
 async function saveAs() { try { const result = await window.notesApi.saveAsNotebook({ filePath: state.filePath, book: state.book }); if (result) { state.filePath = result.filePath; renderFileLocation(state.filePath); markSaving('ready'); showToast('Cuaderno guardado'); } } catch (error) { markSaving('error', error.message); showToast(error.message); } }
 async function openNotebook() { try { const result = await window.notesApi.openNotebook(); if (!result) return; state.book = result.book; state.filePath = result.filePath; renderFileLocation(state.filePath); state.tabs = []; state.previewTab = null; state.closedTabs = []; state.activeNote = null; state.activeFolder = null; state.unlockedNotes = new Set(); renderAll(); markSaving('ready'); if (result.recovered) showToast('Se recuperó una copia de seguridad'); } catch (error) { markSaving('error', error.message); showToast(error.message); } }
 function openProjectDialog() { const dialog = $('#project-dialog'); dialog.hidden = false; $('#project-name').value = ''; requestAnimationFrame(() => $('#project-name').focus()); }
@@ -117,6 +145,25 @@ function deleteProjectNow(id) { const deleted = state.book.notes.filter((note) =
 function showProjectContextMenu(event, id) { event.preventDefault(); state.contextProject = id; const menu = $('#project-context-menu'); const label = menu.querySelector('[data-project-action="pin"] span:last-child'); const project = state.book.folders.find((item) => item.id === id); if (label) label.textContent = project?.pinned ? 'Desfijar proyecto' : 'Fijar proyecto'; menu.classList.add('visible'); menu.style.left = `${Math.min(event.clientX, window.innerWidth - 210)}px`; menu.style.top = `${Math.min(event.clientY, window.innerHeight - 130)}px`; }
 function rememberSelection() { const body = $('#note-body'); const selection = window.getSelection(); if (!body || !selection.rangeCount || !body.contains(selection.anchorNode) || !body.contains(selection.focusNode)) return; state.lastRange = selection.getRangeAt(0).cloneRange(); }
 function normalizeLinkUrl(value) { const raw = String(value).trim(); if (!raw) return ''; return /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`; }
+function insertPastedMarkdown(text) {
+  let html;
+  try {
+    html = globalThis.renderPastedMarkdown(text);
+  } catch {
+    return false;
+  }
+  if (!html) return false;
+
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  template.content.querySelectorAll('table').forEach((table) => table.classList.add('note-table'));
+  ensureHeadingIds(template.content);
+
+  // Use the browser's editing transaction for cursor placement, input and undo.
+  const inserted = document.execCommand('insertHTML', false, template.innerHTML);
+  if (inserted) rememberSelection();
+  return inserted;
+}
 function insertPastedLinks(body, value) { const pattern = /((?:https?:\/\/|www\.)[^\s<]+)/gi; const matches = [...String(value).matchAll(pattern)]; if (!matches.length) return false; const selection = window.getSelection(); if (!selection.rangeCount || !body.contains(selection.anchorNode)) return false; const range = selection.getRangeAt(0); range.deleteContents(); const fragment = document.createDocumentFragment(); let cursor = 0; matches.forEach((match) => { const start = match.index || 0; if (start > cursor) fragment.appendChild(document.createTextNode(String(value).slice(cursor, start))); const original = match[0]; const clean = original.replace(/[),.;:!?]+$/g, ''); const punctuation = original.slice(clean.length); const link = document.createElement('a'); link.className = 'note-link'; link.href = normalizeLinkUrl(clean); link.textContent = clean; link.dataset.external = 'true'; fragment.appendChild(link); if (punctuation) fragment.appendChild(document.createTextNode(punctuation)); cursor = start + original.length; }); if (cursor < String(value).length) fragment.appendChild(document.createTextNode(String(value).slice(cursor))); range.insertNode(fragment); range.collapse(false); selection.removeAllRanges(); selection.addRange(range); state.lastRange = range.cloneRange(); body.dispatchEvent(new Event('input', { bubbles: true })); return true; }
 function insertImageAtSelection(body, source, name = 'Imagen') { if (!body || !source || !restoreSelection()) return false; const selection = window.getSelection(); const range = selection.getRangeAt(0); range.deleteContents(); const wrapper = document.createElement('span'); wrapper.className = 'note-image-wrap'; wrapper.setAttribute('contenteditable', 'false'); wrapper.setAttribute('draggable', 'true'); wrapper.dataset.image = 'true'; const image = document.createElement('img'); image.className = 'note-image'; image.alt = name; image.draggable = false; image.addEventListener('load', () => { const naturalWidth = image.naturalWidth || 560; const availableWidth = Math.max(280, body.clientWidth - 24); wrapper.style.width = `${Math.min(naturalWidth, 640, availableWidth)}px`; body.dispatchEvent(new Event('input', { bubbles: true })); }, { once: true }); image.src = source; wrapper.appendChild(image); ensureImageHandles(wrapper); range.insertNode(wrapper); const spacer = document.createTextNode(' '); wrapper.after(spacer); range.setStartAfter(spacer); range.collapse(true); selection.removeAllRanges(); selection.addRange(range); state.lastRange = range.cloneRange(); body.dispatchEvent(new Event('input', { bubbles: true })); return true; }
 function fileToDataUrl(file) {
@@ -359,7 +406,39 @@ function startImageResize(handle, startX, startY, touch = false) {
 }
 function revealNoteHeading(headingId) { const body = $('#note-body'); if (!body || !headingId) return; const heading = [...body.querySelectorAll('h1')].find((item) => item.dataset.headingId === headingId); if (!heading) return; heading.scrollIntoView({ behavior: 'smooth', block: 'center' }); heading.classList.add('reference-target'); setTimeout(() => heading.classList.remove('reference-target'), 1300); }
 function revealFindMatch(match) { const editor = $('#editor'); const scrollContainer = editor?.querySelector('.editor-inner') || editor; const body = $('#note-body'); if (!scrollContainer || !body || !match) return; const range = document.createRange(); range.setStart(match.node, match.index); range.setEnd(match.node, match.index + match.length); const rects = range.getClientRects(); const rect = rects.length ? rects[0] : range.getBoundingClientRect(); if (!rect || (!rect.width && !rect.height)) return; const containerRect = scrollContainer.getBoundingClientRect(); const tools = $('.editor-tools'); const topGuard = Math.max(containerRect.top, tools ? tools.getBoundingClientRect().bottom + 18 : containerRect.top + 78); const bottomGuard = containerRect.bottom - 36; if (rect.top < topGuard) scrollContainer.scrollTop -= topGuard - rect.top; else if (rect.bottom > bottomGuard) scrollContainer.scrollTop += rect.bottom - bottomGuard; }
+function wireNotePreviewToggle() {
+  const storageKey = 'misnotas.hideNotePreviews';
+  const button = $('#notes-preview-toggle');
+  const sidebar = button.closest('.sidebar');
+  const icon = button.querySelector('.material-symbols-rounded');
+  let hidden = false;
+  try {
+    hidden = localStorage.getItem(storageKey) === 'true';
+  } catch {
+    // Keep the toggle usable even when local storage is unavailable.
+  }
+
+  function update() {
+    sidebar.classList.toggle('hide-note-previews', hidden);
+    button.setAttribute('aria-pressed', String(!hidden));
+    button.title = hidden ? 'Mostrar descripciones' : 'Ocultar descripciones';
+    icon.textContent = hidden ? 'visibility_off' : 'visibility';
+  }
+
+  update();
+  button.addEventListener('click', () => {
+    hidden = !hidden;
+    update();
+    try {
+      localStorage.setItem(storageKey, String(hidden));
+    } catch {
+      // The current setting still applies until the app closes.
+    }
+  });
+}
+
 function wireEvents() {
+  wireNotePreviewToggle();
   $('#rename-form').addEventListener('submit', submitRenameDialog);
   $('#cancel-rename').addEventListener('click', closeRenameDialog);
   $('#rename-dialog').addEventListener('click', (event) => { if (event.target.id === 'rename-dialog') closeRenameDialog(); });
@@ -405,7 +484,25 @@ function wireEvents() {
     event.stopPropagation();
     startImageResize(handle, event.touches[0].clientX, event.touches[0].clientY, true);
   }, { passive: false });
-  document.addEventListener('paste', (event) => { const body = event.target.closest?.('#note-body'); if (!body) return; const imageItem = [...(event.clipboardData?.items || [])].find((item) => item.type.startsWith('image/')); if (imageItem) { event.preventDefault(); readImageFile(imageItem.getAsFile(), body); return; } const text = event.clipboardData?.getData('text/plain') || ''; if (!text || !/(?:https?:\/\/|www\.)[^\s<]+/i.test(text)) return; event.preventDefault(); insertPastedLinks(body, text); });
+  document.addEventListener('paste', (event) => {
+    const body = event.target.closest?.('#note-body');
+    if (!body || !event.target.isContentEditable) return;
+
+    const imageItem = [...(event.clipboardData?.items || [])].find((item) => item.type.startsWith('image/'));
+    if (imageItem) {
+      event.preventDefault();
+      readImageFile(imageItem.getAsFile(), body);
+      return;
+    }
+
+    const text = event.clipboardData?.getData('text/plain');
+    if (!text) return;
+    if (insertPastedMarkdown(text)) {
+      event.preventDefault();
+      return;
+    }
+    if (insertPastedLinks(body, text)) event.preventDefault();
+  });
   document.addEventListener('dragstart', (event) => { const image = event.target.closest?.('.note-image-wrap'); if (!image) return; state.dragImage = image; image.classList.add('dragging'); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', 'note-image'); });
   document.addEventListener('dragover', (event) => { const body = event.target.closest?.('#note-body'); if (!body) return; if (state.dragImage || [...(event.dataTransfer?.types || [])].includes('Files')) { event.preventDefault(); event.dataTransfer.dropEffect = state.dragImage ? 'move' : 'copy'; } });
   document.addEventListener('drop', (event) => { const body = event.target.closest?.('#note-body'); if (!body) return; if (state.dragImage) { event.preventDefault(); const range = caretRangeFromPoint(event.clientX, event.clientY); if (range && body.contains(range.startContainer) && !event.target.closest('.note-image-wrap')) { range.insertNode(state.dragImage); body.dispatchEvent(new Event('input', { bubbles: true })); } state.dragImage.classList.remove('dragging'); state.dragImage = null; return; } const file = [...(event.dataTransfer?.files || [])].find((item) => item.type.startsWith('image/')); if (file) { event.preventDefault(); readImageFile(file, body); } });
@@ -459,7 +556,7 @@ function wireEvents() {
   $('#project-dialog').addEventListener('click', (event) => { if (event.target.id === 'project-dialog') closeProjectDialog(); });
   $('#cancel-delete').addEventListener('click', closeDeleteDialog); $('#delete-dialog').addEventListener('click', (event) => { if (event.target.id === 'delete-dialog') closeDeleteDialog(); }); $('#confirm-delete').addEventListener('click', () => { if (!state.deleteTarget) return; if (state.deleteTarget.type === 'note') deleteNoteNow(state.deleteTarget.id); else if (state.deleteTarget.type === 'trash-note') deleteTrashNoteNow(state.deleteTarget.id); else deleteProjectNow(state.deleteTarget.id); closeDeleteDialog(); });
   window.addEventListener('keydown', (event) => { if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 't') { event.preventDefault(); reopenClosedTab(); return; } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); $('#search').focus(); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') { event.preventDefault(); newNote(); } if (event.key === 'Escape') hideContextMenu(); });
-  window.addEventListener('beforeunload', () => { if (state.filePath) window.notesApi.saveNotebook({ filePath: state.filePath, book: state.book }); });
+  window.addEventListener('beforeunload', () => { if (!restartingForUpdate && state.filePath) window.notesApi.saveNotebook({ filePath: state.filePath, book: state.book }); });
 }
 document.addEventListener('click', (event) => { if (event.target.closest?.('#trash-nav')) { state.view = state.view === 'trash' ? 'notes' : 'trash'; state.activeFolder = null; state.activeNote = null; renderAll(); return; } const restore = event.target.closest?.('[data-trash-restore]'); if (restore) { event.preventDefault(); event.stopPropagation(); restoreNoteNow(restore.dataset.trashRestore); return; } const remove = event.target.closest?.('[data-trash-delete]'); if (remove) { event.preventDefault(); event.stopPropagation(); openDeleteDialog('trash-note', remove.dataset.trashDelete); return; } const color = event.target.closest?.('[data-note-color]'); if (color && state.contextNote) { const note = state.book.notes.find((item) => item.id === state.contextNote); if (note) { note.color = color.dataset.noteColor || null; note.updatedAt = new Date().toISOString(); hideContextMenu(); renderAll(); queueSave(); saveNow(); showToast(note.color ? 'Color de nota actualizado' : 'Color de nota quitado'); } } });
 function addAdvancedTools() { const tools = document.querySelector('.format-tools'); if (!tools || tools.querySelector('[data-editor-action="table"]')) return; tools.insertAdjacentHTML('beforeend', '<span class="tool-divider advanced-divider"></span><button data-editor-action="table" data-tip="Insertar tabla"><span class="material-symbols-rounded">table_chart</span></button><button data-editor-action="checklist" data-tip="Crear checklist"><span class="material-symbols-rounded">checklist</span></button><button data-editor-action="separator" data-tip="Insertar separador"><span class="material-symbols-rounded">horizontal_rule</span></button><button data-editor-action="image" data-tip="Insertar imagen"><span class="material-symbols-rounded">image</span></button><button data-editor-action="link" data-tip="Insertar enlace"><span class="material-symbols-rounded">link</span></button><button data-editor-action="reference" data-tip="Referenciar nota"><span class="material-symbols-rounded">bookmark</span></button><button data-editor-action="lock" data-tip="Bloquear nota"><span class="material-symbols-rounded">lock</span></button>'); const lockButton = tools.querySelector('[data-editor-action="lock"]'); const activeNote = state.book.notes.find((note) => note.id === state.activeNote); const isProtected = Boolean(activeNote?.passwordHash); if (lockButton) { const icon = lockButton.querySelector('.material-symbols-rounded'); if (icon) icon.textContent = isProtected ? 'lock' : 'lock_open'; lockButton.dataset.tip = isProtected ? 'Gestionar contraseña' : 'Bloquear nota'; lockButton.classList.toggle('is-protected', isProtected); lockButton.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); openLockDialog(); }); } }
@@ -500,3 +597,4 @@ window.misNotasApp = {
   ready: null
 };
 window.misNotasApp.ready = init();
+window.misNotasApp.ready.then(() => window.initAppUpdates?.(installAppUpdate));

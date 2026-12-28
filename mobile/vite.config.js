@@ -21,6 +21,11 @@ function sharedRendererMarkup() {
       const body = /<body[^>]*>([\s\S]*?)<\/body>/i.exec(source)?.[1] || '';
       const markup = body.replace(/<script\b[\s\S]*?<\/script>/gi, '');
       return html.replace('<!-- SHARED_APP_MARKUP -->', markup);
+    },
+    generateBundle() {
+      const fileName = 'marked.LICENSE.txt';
+      const source = readFileSync(resolve(sharedRendererDir, 'vendor', fileName));
+      this.emitFile({ type: 'asset', fileName, source });
     }
   };
 }

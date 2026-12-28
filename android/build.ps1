@@ -1,3 +1,5 @@
+param([ValidateRange(1, 2100000000)][int]$VersionCode = 4)
+
 $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -5,6 +7,7 @@ $ProjectRoot = Split-Path -Parent $Root
 $Mobile = Join-Path $ProjectRoot 'mobile'
 $Dist = Join-Path $Mobile 'dist-android'
 $Build = Join-Path $Root 'build'
+$VersionName = (Get-Content (Join-Path $ProjectRoot 'electron-app\package.json') -Raw | ConvertFrom-Json).version
 
 $AndroidHome = $env:ANDROID_HOME
 if (-not $AndroidHome -and $env:ANDROID_SDK_ROOT) { $AndroidHome = $env:ANDROID_SDK_ROOT }
@@ -27,12 +30,10 @@ foreach ($tool in @($Aapt2, $D8, $ZipAlign, $ApkSigner, $Platform, $Javac, $Jar,
     if (-not (Test-Path $tool)) { throw "Falta una herramienta necesaria: $tool" }
 }
 
-if (-not (Test-Path (Join-Path $Dist 'index.html'))) {
-    Write-Host 'Generando la versión web para Android...'
-    Push-Location $Mobile
-    try { & npm run build:android; if ($LASTEXITCODE -ne 0) { throw 'Falló npm run build:android' } }
-    finally { Pop-Location }
-}
+Write-Host 'Generando la versión web para Android...'
+Push-Location $Mobile
+try { & npm.cmd run build:android; if ($LASTEXITCODE -ne 0) { throw 'Falló npm run build:android' } }
+finally { Pop-Location }
 
 if (Test-Path $Build) { Remove-Item $Build -Recurse -Force }
 $AssetStage = Join-Path $Build 'apk-assets\assets\www'
@@ -50,8 +51,8 @@ Write-Host 'Enlazando APK base...'
     -R (Join-Path $Build 'res.zip') `
     --min-sdk-version 24 `
     --target-sdk-version 34 `
-    --version-code 3 `
-    --version-name '1.1.0' `
+    --version-code $VersionCode `
+    --version-name $VersionName `
     --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw 'Falló aapt2 link' }
 
